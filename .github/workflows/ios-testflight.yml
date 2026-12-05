@@ -47,29 +47,8 @@ jobs:
           PY2
       - name: build the flutter engine artifacts (no codesign)
         run: flutter build ios --release --no-codesign
-      - name: archive with automatic signing
-        timeout-minutes: 25
-        env:
-          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
-          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
-        run: |
-          set -euo pipefail
-          xcodebuild -project ios/Runner.xcodeproj -scheme Runner \
-            -configuration Release \
-            -destination 'generic/platform=iOS' \
-            -archivePath "$GITHUB_WORKSPACE/build/Runner.xcarchive" \
-            archive \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            CODE_SIGN_STYLE=Automatic \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            | tail -80
-      - name: export the signed ipa
-        timeout-minutes: 20
+      - name: archive and export the signed ipa in one step (App Store profile)
+        timeout-minutes: 30
         env:
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
           ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
@@ -94,15 +73,20 @@ jobs:
           </dict>
           </plist>
           PLIST
-          xcodebuild -exportArchive \
+          xcodebuild -project ios/Runner.xcodeproj -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
             -archivePath "$GITHUB_WORKSPACE/build/Runner.xcarchive" \
             -exportPath "$GITHUB_WORKSPACE/build/ipa" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            | tail -40
+            archive \
+            | tail -80
           ls -la "$GITHUB_WORKSPACE/build/ipa"
       - name: validate the ipa with Apple (no upload)
         timeout-minutes: 20
