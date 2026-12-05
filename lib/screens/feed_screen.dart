@@ -3,14 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../data/adhkar.dart';
+import '../data/hisn.dart';
 import '../theme/palette.dart';
 import '../widgets/gradient_background.dart';
 
 class FeedScreen extends StatefulWidget {
-  const FeedScreen({super.key, required this.session, required this.title});
+  const FeedScreen({super.key, required this.category, required this.title});
 
-  final Session session;
+  final AdhkarCategory category;
   final String title;
 
   @override
@@ -18,7 +18,7 @@ class FeedScreen extends StatefulWidget {
 }
 
 class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
-  late final List<AdhkarItem> _items;
+  late final List<Dhikr> _items;
   late final PageController _controller;
   final Map<int, int> _counted = <int, int>{};
   final List<_Bubble> _bubbles = <_Bubble>[];
@@ -28,7 +28,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _items = adhkarFor(widget.session);
+    _items = widget.category.items;
     _controller = PageController();
   }
 
@@ -48,7 +48,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
   bool get _isDonePage => _page >= _items.length;
 
   void _handleTap(TapDownDetails details, int index) {
-    final AdhkarItem item = _items[index];
+    final Dhikr item = _items[index];
     final int done = _counted[index] ?? 0;
     if (done >= item.count) {
       return;
@@ -96,7 +96,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
     });
   }
 
-  void _showSource(AdhkarItem item) {
+  void _showSource(Dhikr item) {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Palette.card,
@@ -113,26 +113,19 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  if (item.virtue.isNotEmpty) ...<Widget>[
-                    const Text(
-                      'الفضل',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.gold),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      item.virtue,
-                      style: const TextStyle(fontSize: 16, color: Palette.text, height: 1.9),
-                    ),
-                    const SizedBox(height: 18),
-                  ],
                   const Text(
                     'المصدر',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.gold),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    item.source.isEmpty ? 'حصن المسلم' : item.source,
-                    style: const TextStyle(fontSize: 15, color: Palette.muted, height: 1.9),
+                    item.reference.isEmpty ? 'حصن المسلم' : item.reference,
+                    style: const TextStyle(fontSize: 15, color: Palette.text, height: 1.9),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'من كتاب حصن المسلم للقحطاني',
+                    style: TextStyle(fontSize: 13, color: Palette.muted, height: 1.7),
                   ),
                 ],
               ),
@@ -241,7 +234,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildItemPage(int index) {
-    final AdhkarItem item = _items[index];
+    final Dhikr item = _items[index];
     final int done = math.min(_counted[index] ?? 0, item.count);
     final bool complete = done >= item.count;
     return GestureDetector(
@@ -284,7 +277,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                 TextButton(
                   onPressed: () => _showSource(item),
                   child: const Text(
-                    'الفضل والمصدر',
+                    'المصدر',
                     style: TextStyle(fontSize: 13, color: Palette.muted),
                   ),
                 ),

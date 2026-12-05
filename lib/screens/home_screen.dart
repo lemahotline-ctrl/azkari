@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/adhkar.dart';
+import '../data/hisn.dart';
 import '../theme/palette.dart';
 import '../widgets/gradient_background.dart';
 import 'feed_screen.dart';
@@ -10,8 +10,6 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int morning = adhkarFor(Session.morning).length;
-    final int evening = adhkarFor(Session.evening).length;
     return Scaffold(
       body: GradientBackground(
         child: SafeArea(
@@ -52,23 +50,23 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'أذكار الصباح والمساء',
+                  'من حصن المسلم · بالعدد والمصدر',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 17, color: Palette.muted, height: 1.6),
+                  style: TextStyle(fontSize: 16, color: Palette.muted, height: 1.6),
                 ),
                 const Spacer(),
                 _SessionCard(
                   title: 'أذكار الصباح',
-                  subtitle: '$morning ذكرًا',
+                  subtitle: '${morningAdhkar.items.length} ذكرًا',
                   icon: Icons.wb_twilight_rounded,
-                  onTap: () => _open(context, Session.morning, 'أذكار الصباح'),
+                  onTap: () => _open(context, morningAdhkar, 'أذكار الصباح'),
                 ),
                 const SizedBox(height: 14),
                 _SessionCard(
                   title: 'أذكار المساء',
-                  subtitle: '$evening ذكرًا',
+                  subtitle: '${eveningAdhkar.items.length} ذكرًا',
                   icon: Icons.nightlight_round,
-                  onTap: () => _open(context, Session.evening, 'أذكار المساء'),
+                  onTap: () => _open(context, eveningAdhkar, 'أذكار المساء'),
                 ),
                 const Spacer(),
                 const Text(
@@ -90,10 +88,10 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  void _open(BuildContext context, Session session, String title) {
+  void _open(BuildContext context, AdhkarCategory category, String title) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => FeedScreen(session: session, title: title),
+        builder: (_) => FeedScreen(category: category, title: title),
       ),
     );
   }
