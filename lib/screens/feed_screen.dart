@@ -8,10 +8,18 @@ import '../theme/palette.dart';
 import '../widgets/gradient_background.dart';
 
 class FeedScreen extends StatefulWidget {
-  const FeedScreen({super.key, required this.category, required this.title});
+  const FeedScreen({
+    super.key,
+    required this.category,
+    required this.title,
+    this.openSourceOnStart = false,
+  });
 
   final AdhkarCategory category;
   final String title;
+
+  /// Screenshot support: open the source sheet right after the first frame.
+  final bool openSourceOnStart;
 
   @override
   State<FeedScreen> createState() => _FeedScreenState();
@@ -30,6 +38,13 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
     super.initState();
     _items = widget.category.items;
     _controller = PageController();
+    if (widget.openSourceOnStart && _items.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _showSource(_items.first);
+        }
+      });
+    }
   }
 
   @override

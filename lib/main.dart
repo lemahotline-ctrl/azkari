@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'data/hisn.dart';
+import 'screens/feed_screen.dart';
 import 'screens/home_screen.dart';
 import 'theme/palette.dart';
 
@@ -15,6 +19,23 @@ void main() {
     statusBarBrightness: Brightness.dark,
   ));
   runApp(const AzkarApp());
+}
+
+/// Only used by the screenshot pipeline: `SHOT=morning|evening|source` in the
+/// simulator's launch environment opens a screen directly. Absent in normal runs.
+Widget _startScreen() {
+  final String shot = Platform.environment['SHOT'] ?? '';
+  switch (shot) {
+    case 'morning':
+      return FeedScreen(category: morningAdhkar, title: 'أذكار الصباح');
+    case 'evening':
+      return FeedScreen(category: eveningAdhkar, title: 'أذكار المساء');
+    case 'source':
+      return FeedScreen(
+          category: morningAdhkar, title: 'أذكار الصباح', openSourceOnStart: true);
+    default:
+      return const HomeScreen();
+  }
 }
 
 class AzkarApp extends StatelessWidget {
@@ -42,7 +63,7 @@ class AzkarApp extends StatelessWidget {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: const HomeScreen(),
+      home: _startScreen(),
     );
   }
 }
