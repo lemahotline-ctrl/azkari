@@ -1,0 +1,137 @@
+name: iOS TestFlight build
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload the build to App Store Connect (TestFlight)
+        type: boolean
+        default: false
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+      - name: flutter pub get
+        run: flutter pub get
+      - name: write the App Store Connect API key for xcodebuild
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          chmod 600 "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+      - name: check Info.plist and icons before building
+        run: |
+          set -euo pipefail
+          plutil -lint ios/Runner/Info.plist
+          python3 - <<'PY2'
+          import plistlib, glob, struct, sys
+          d = plistlib.load(open('ios/Runner/Info.plist','rb'))
+          required = ['CFBundleIdentifier','CFBundleShortVersionString','CFBundleVersion','CFBundleDisplayName','ITSAppUsesNonExemptEncryption']
+          missing = [k for k in required if k not in d]
+          if missing:
+              sys.exit('missing Info.plist keys: %s' % missing)
+          for p in glob.glob('ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png'):
+              raw = open(p,'rb').read()
+              w, h, bd, ct = struct.unpack('>IIBB', raw[16:26])
+              if ct in (4, 6):
+                  sys.exit('icon has an alpha channel, App Store rejects it: %s' % p)
+          print('plist and icons ok')
+          PY2
+      - name: build the flutter engine artifacts (no codesign)
+        run: flutter build ios --release --no-codesign
+      - name: archive with automatic signing
+        timeout-minutes: 25
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/Runner.xcodeproj -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$GITHUB_WORKSPACE/build/Runner.xcarchive" \
+            archive \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            | tail -80
+      - name: export the signed ipa
+        timeout-minutes: 20
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>teamID</key>
+            <string>${APPLE_TEAM_ID}</string>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$GITHUB_WORKSPACE/build/Runner.xcarchive" \
+            -exportPath "$GITHUB_WORKSPACE/build/ipa" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            | tail -40
+          ls -la "$GITHUB_WORKSPACE/build/ipa"
+      - name: validate the ipa with Apple (no upload)
+        timeout-minutes: 20
+        env:
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          ipa=$(ls "$GITHUB_WORKSPACE"/build/ipa/*.ipa | head -1)
+          echo "validating $ipa"
+          xcrun altool --validate-app --type ios --file "$ipa" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" \
+            --apiPrivateKeysDir "$RUNNER_TEMP/keys" \
+            | tail -60
+      - name: upload the ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: azkari-ipa
+          path: build/ipa/*.ipa
+          retention-days: 7
+      - name: upload to TestFlight
+        if: ${{ inputs.upload }}
+        timeout-minutes: 30
+        env:
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          ipa=$(ls "$GITHUB_WORKSPACE"/build/ipa/*.ipa | head -1)
+          xcrun altool --upload-app --type ios --file "$ipa" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" \
+            --apiPrivateKeysDir "$RUNNER_TEMP/keys" \
+            | tail -60

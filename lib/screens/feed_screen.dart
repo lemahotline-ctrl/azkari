@@ -1,0 +1,473 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../data/adhkar.dart';
+import '../theme/palette.dart';
+import '../widgets/gradient_background.dart';
+
+class FeedScreen extends StatefulWidget {
+  const FeedScreen({super.key, required this.session, required this.title});
+
+  final Session session;
+  final String title;
+
+  @override
+  State<FeedScreen> createState() => _FeedScreenState();
+}
+
+class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
+  late final List<AdhkarItem> _items;
+  late final PageController _controller;
+  final Map<int, int> _counted = <int, int>{};
+  final List<_Bubble> _bubbles = <_Bubble>[];
+  int _page = 0;
+  int _bubbleId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _items = adhkarFor(widget.session);
+    _controller = PageController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    for (final _Bubble b in _bubbles) {
+      b.controller.dispose();
+    }
+    super.dispose();
+  }
+
+  int get _doneCount => _counted.entries
+      .where((MapEntry<int, int> e) => e.key < _items.length && e.value >= _items[e.key].count)
+      .length;
+
+  bool get _isDonePage => _page >= _items.length;
+
+  void _handleTap(TapDownDetails details, int index) {
+    final AdhkarItem item = _items[index];
+    final int done = _counted[index] ?? 0;
+    if (done >= item.count) {
+      return;
+    }
+    final int next = done + 1;
+    _counted[index] = next;
+
+    _spawnBubble(details.localPosition);
+    if (next >= item.count) {
+      HapticFeedback.mediumImpact();
+      Future<void>.delayed(const Duration(milliseconds: 650), () {
+        if (!mounted) {
+          return;
+        }
+        if (index + 1 <= _items.length) {
+          _controller.nextPage(
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeOutCubic,
+          );
+        }
+      });
+    } else {
+      HapticFeedback.selectionClick();
+    }
+    setState(() {});
+  }
+
+  void _spawnBubble(Offset position) {
+    final int id = _bubbleId++;
+    final AnimationController controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    final _Bubble bubble = _Bubble(id: id, position: position, controller: controller);
+    _bubbles.add(bubble);
+    controller.forward().whenComplete(() {
+      if (!mounted) {
+        controller.dispose();
+        return;
+      }
+      setState(() {
+        _bubbles.removeWhere((_Bubble b) => b.id == id);
+      });
+      controller.dispose();
+    });
+  }
+
+  void _showSource(AdhkarItem item) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Palette.card,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (BuildContext context) {
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (item.virtue.isNotEmpty) ...<Widget>[
+                    const Text(
+                      'الفضل',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.gold),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      item.virtue,
+                      style: const TextStyle(fontSize: 16, color: Palette.text, height: 1.9),
+                    ),
+                    const SizedBox(height: 18),
+                  ],
+                  const Text(
+                    'المصدر',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.gold),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item.source.isEmpty ? 'حصن المسلم' : item.source,
+                    style: const TextStyle(fontSize: 15, color: Palette.muted, height: 1.9),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double progress = _items.isEmpty ? 0 : _doneCount / _items.length;
+    return Scaffold(
+      body: GradientBackground(
+        child: SafeArea(
+          child: Column(
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                child: Row(
+                  children: <Widget>[
+                    IconButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.arrow_forward_rounded, color: Palette.text),
+                      tooltip: 'رجوع',
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            widget.title,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: Palette.text,
+                              height: 1.4,
+                            ),
+                          ),
+                          Text(
+                            _isDonePage
+                                ? 'انتهت'
+                                : '${math.min(_page + 1, _items.length)} من ${_items.length}',
+                            style: const TextStyle(fontSize: 13, color: Palette.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () {
+                        setState(() {
+                          _counted.clear();
+                          _page = 0;
+                        });
+                        _controller.jumpToPage(0);
+                      },
+                      icon: const Icon(Icons.refresh_rounded, color: Palette.muted),
+                      tooltip: 'من جديد',
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 4,
+                    backgroundColor: Colors.white.withValues(alpha: 0.08),
+                    valueColor: const AlwaysStoppedAnimation<Color>(Palette.gold),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: PageView.builder(
+                  controller: _controller,
+                  scrollDirection: Axis.vertical,
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: _items.length + 1,
+                  onPageChanged: (int index) => setState(() => _page = index),
+                  itemBuilder: (BuildContext context, int index) {
+                    if (index >= _items.length) {
+                      return _FinishPage(
+                        total: _items.length,
+                        onRestart: () {
+                          setState(() {
+                            _counted.clear();
+                            _page = 0;
+                          });
+                          _controller.jumpToPage(0);
+                        },
+                        onClose: () => Navigator.of(context).maybePop(),
+                      );
+                    }
+                    return _buildItemPage(index);
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildItemPage(int index) {
+    final AdhkarItem item = _items[index];
+    final int done = math.min(_counted[index] ?? 0, item.count);
+    final bool complete = done >= item.count;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (TapDownDetails d) => _handleTap(d, index),
+      child: Stack(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(28, 8, 28, 20),
+            child: Column(
+              children: <Widget>[
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: <Widget>[
+                          Text(
+                            item.text,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: _fontSizeFor(item.text.length),
+                              color: Palette.text,
+                              height: 1.95,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          Icon(
+                            complete ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+                            size: 18,
+                            color: complete ? Palette.gold : Colors.white.withValues(alpha: 0.18),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                _CounterRing(done: done, total: item.count),
+                const SizedBox(height: 6),
+                TextButton(
+                  onPressed: () => _showSource(item),
+                  child: const Text(
+                    'الفضل والمصدر',
+                    style: TextStyle(fontSize: 13, color: Palette.muted),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (final _Bubble bubble in _bubbles)
+            AnimatedBuilder(
+              animation: bubble.controller,
+              builder: (BuildContext context, Widget? child) {
+                final double t = bubble.controller.value;
+                return Positioned(
+                  left: bubble.position.dx - 70,
+                  top: bubble.position.dy - 26 - 90 * Curves.easeOut.transform(t),
+                  child: IgnorePointer(
+                    child: Opacity(opacity: (1 - t).clamp(0.0, 1.0), child: child),
+                  ),
+                );
+              },
+              child: SizedBox(
+                width: 140,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: Palette.gold.withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Text(
+                      'تقبل الله',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF14201C),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  double _fontSizeFor(int length) {
+    if (length < 90) {
+      return 30;
+    }
+    if (length < 200) {
+      return 26;
+    }
+    if (length < 380) {
+      return 23;
+    }
+    return 20;
+  }
+}
+
+class _CounterRing extends StatelessWidget {
+  const _CounterRing({required this.done, required this.total});
+
+  final int done;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool complete = done >= total;
+    return SizedBox(
+      width: 78,
+      height: 78,
+      child: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          SizedBox(
+            width: 78,
+            height: 78,
+            child: CircularProgressIndicator(
+              value: total == 0 ? 0 : done / total,
+              strokeWidth: 2.4,
+              backgroundColor: Colors.white.withValues(alpha: 0.08),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                complete ? Palette.gold : Palette.gold.withValues(alpha: 0.75),
+              ),
+            ),
+          ),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Text(
+                complete ? 'تم' : '${total - done}',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: Palette.gold,
+                  height: 1.1,
+                ),
+              ),
+              if (!complete && total > 1)
+                const Text(
+                  'باقي',
+                  style: TextStyle(fontSize: 10, color: Palette.muted, height: 1.2),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FinishPage extends StatelessWidget {
+  const _FinishPage({required this.total, required this.onRestart, required this.onClose});
+
+  final int total;
+  final VoidCallback onRestart;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 20, 28, 28),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          const Icon(Icons.auto_awesome_rounded, size: 44, color: Palette.gold),
+          const SizedBox(height: 20),
+          const Text(
+            'تمّت الأذكار',
+            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: Palette.gold, height: 1.4),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'أتممت $total ذكرًا. تقبّل الله منك.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 17, color: Palette.text, height: 1.9),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            '﴿فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ﴾',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 16, color: Palette.goldSoft, height: 1.9),
+          ),
+          const SizedBox(height: 34),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: onRestart,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Palette.gold,
+                    side: BorderSide(color: Palette.gold.withValues(alpha: 0.5)),
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  child: const Text('من جديد', style: TextStyle(fontSize: 16)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: onClose,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Palette.gold,
+                    foregroundColor: const Color(0xFF14201C),
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  child: const Text('رجوع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Bubble {
+  _Bubble({required this.id, required this.position, required this.controller});
+
+  final int id;
+  final Offset position;
+  final AnimationController controller;
+}
