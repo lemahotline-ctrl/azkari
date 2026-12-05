@@ -112,7 +112,13 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
   }
 
   void _showSource(Dhikr item) {
+    AnimationController? instant;
+    if (widget.openSourceOnStart) {
+      instant = AnimationController(
+          vsync: this, duration: Duration.zero, value: 1.0);
+    }
     showModalBottomSheet<void>(
+      transitionAnimationController: instant,
       context: context,
       backgroundColor: Palette.card,
       showDragHandle: true,

@@ -20,8 +20,8 @@ flutter:
   assets:
     - assets/icon/icon_1024.png
   fonts:
-    - family: Amiri
+    - family: Naskh
       fonts:
-        - asset: assets/fonts/Amiri-Regular.ttf
-        - asset: assets/fonts/Amiri-Bold.ttf
+        - asset: assets/fonts/Naskh-Regular.ttf
+        - asset: assets/fonts/Naskh-Bold.ttf
           weight: 700

@@ -1,11 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'data/hisn.dart';
 import 'screens/feed_screen.dart';
 import 'screens/home_screen.dart';
+import 'shot_env.dart';
 import 'theme/palette.dart';
 
 void main() {
@@ -24,7 +23,7 @@ void main() {
 /// Only used by the screenshot pipeline: `SHOT=morning|evening|source` in the
 /// simulator's launch environment opens a screen directly. Absent in normal runs.
 Widget _startScreen() {
-  final String shot = Platform.environment['SHOT'] ?? '';
+  final String shot = shotEnv();
   switch (shot) {
     case 'morning':
       return FeedScreen(category: morningAdhkar, title: 'أذكار الصباح');
@@ -49,7 +48,7 @@ class AzkarApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
-        fontFamily: 'Amiri',
+        fontFamily: 'Naskh',
         scaffoldBackgroundColor: Palette.bgMid,
         colorScheme: ColorScheme.fromSeed(
           seedColor: Palette.bgTop,
