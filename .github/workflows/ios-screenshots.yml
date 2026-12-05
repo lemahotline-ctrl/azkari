@@ -29,16 +29,16 @@ jobs:
             [ "$state" = "Booted" ] && break
             sleep 5
           done
-          timeout 120 xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || echo "status bar override skipped"
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || echo "status bar override skipped"
           echo "installing"
-          timeout 180 xcrun simctl install "$UDID" build/ios/iphonesimulator/Runner.app || { echo "install failed"; exit 1; }
+          xcrun simctl install "$UDID" build/ios/iphonesimulator/Runner.app || { echo "install failed"; exit 1; }
           mkdir -p shots
           for s in home morning evening source; do
             echo "capturing $s"
-            timeout 60 xcrun simctl terminate "$UDID" app.azkari.azkari >/dev/null 2>&1 || true
-            SIMCTL_CHILD_SHOT="$s" timeout 120 xcrun simctl launch "$UDID" app.azkari.azkari || echo "launch $s returned non-zero"
+            xcrun simctl terminate "$UDID" app.azkari.azkari >/dev/null 2>&1 || true
+            SIMCTL_CHILD_SHOT="$s" xcrun simctl launch "$UDID" app.azkari.azkari || echo "launch $s returned non-zero"
             sleep 10
-            timeout 60 xcrun simctl io "$UDID" screenshot "shots/$s.png" || echo "screenshot $s failed"
+            xcrun simctl io "$UDID" screenshot "shots/$s.png" || echo "screenshot $s failed"
           done
           for f in shots/*.png; do echo "$f"; sips -g pixelWidth -g pixelHeight "$f"; done
       - uses: actions/upload-artifact@v4
