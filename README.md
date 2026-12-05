@@ -4,7 +4,7 @@ Adhkar (morning and evening remembrances) in a vertical, reels-style feed. Flutt
 
 - Bundle ID: `app.azkari.azkari`
 - Display name: أذكار ريلز
-- Privacy policy: https://lemahotline-ctrl.github.io/azkari/privacy.html
+- Privacy policy: https://lemahotline-ctrl.github.io/azkari-privacy/privacy.html
 
 ## iOS build
 
