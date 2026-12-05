@@ -47,8 +47,21 @@ jobs:
           PY2
       - name: build the flutter engine artifacts (no codesign)
         run: flutter build ios --release --no-codesign
-      - name: archive and export the signed ipa in one step (App Store profile)
-        timeout-minutes: 30
+      - name: archive without signing
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/Runner.xcodeproj -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$GITHUB_WORKSPACE/build/Runner.xcarchive" \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            | tail -60
+      - name: export the ipa signed for the App Store
+        timeout-minutes: 20
         env:
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
           ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
@@ -73,20 +86,15 @@ jobs:
           </dict>
           </plist>
           PLIST
-          xcodebuild -project ios/Runner.xcodeproj -scheme Runner \
-            -configuration Release \
-            -destination 'generic/platform=iOS' \
+          xcodebuild -exportArchive \
             -archivePath "$GITHUB_WORKSPACE/build/Runner.xcarchive" \
             -exportPath "$GITHUB_WORKSPACE/build/ipa" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            CODE_SIGN_STYLE=Automatic \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            archive \
-            | tail -80
+            | tail -60
           ls -la "$GITHUB_WORKSPACE/build/ipa"
       - name: validate the ipa with Apple (no upload)
         timeout-minutes: 20
