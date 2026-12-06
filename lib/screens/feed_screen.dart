@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/hisn.dart';
+import '../settings/app_settings.dart';
 import '../theme/azkar_theme.dart';
 import '../widgets/app_background.dart';
 
