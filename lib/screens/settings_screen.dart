@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../cities.dart';
 import '../prayer_times.dart';
 import '../reminders.dart';
 import '../settings/app_settings.dart';
 import '../theme/azkar_theme.dart';
 import '../widgets/app_background.dart';
+import 'city_picker.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -135,13 +137,15 @@ class SettingsScreen extends StatelessWidget {
                       const SizedBox(height: 10),
                       _PickerRow(
                         label: 'المدينة',
-                        value: settings.city.label,
+                        value: settings.city.fullLabel,
                         onTap: () => _pickCity(context, settings),
                       ),
                       const SizedBox(height: 8),
                       _PickerRow(
                         label: 'طريقة الحساب',
-                        value: settings.calcMethod.label,
+                        value: settings.methodIsAuto
+                            ? '${settings.calcMethod.label} (تلقائي)'
+                            : settings.calcMethod.label,
                         onTap: () => _pickMethod(context, settings),
                       ),
                     ],
@@ -233,20 +237,8 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _pickCity(BuildContext context, AppSettingsController settings) async {
-    final AzkarCity? picked = await showDialog<AzkarCity>(
-      context: context,
-      builder: (BuildContext ctx) => SimpleDialog(
-        title: const Text('المدينة'),
-        children: <Widget>[
-          for (final AzkarCity city in AzkarCity.values)
-            SimpleDialogOption(
-              onPressed: () => Navigator.of(ctx).pop(city),
-              child: Text(city.label),
-            ),
-        ],
-      ),
-    );
-    if (picked == null) {
+    final AzkarCity? picked = await showCityPicker(context, selected: settings.city);
+    if (picked == null || picked.id == settings.city.id) {
       return;
     }
     await settings.setCity(picked);
@@ -258,27 +250,37 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _pickMethod(BuildContext context, AppSettingsController settings) async {
-    final CalcMethod? picked = await showDialog<CalcMethod>(
+    final String? choice = await showDialog<String>(
       context: context,
       builder: (BuildContext ctx) => SimpleDialog(
         title: const Text('طريقة الحساب'),
         children: <Widget>[
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(ctx).pop('auto'),
+            child: Text('تلقائي حسب الدولة (${settings.city.defaultMethod.label})'),
+          ),
           for (final CalcMethod method in CalcMethod.values)
             SimpleDialogOption(
-              onPressed: () => Navigator.of(ctx).pop(method),
+              onPressed: () => Navigator.of(ctx).pop(method.name),
               child: Text(method.label),
             ),
         ],
       ),
     );
-    if (picked == null) {
+    if (choice == null) {
       return;
+    }
+    CalcMethod? picked;
+    for (final CalcMethod method in CalcMethod.values) {
+      if (method.name == choice) {
+        picked = method;
+      }
     }
     await settings.setCalcMethod(picked);
     await Reminders.reschedule(
       enabled: settings.remindersEnabled,
       city: settings.city,
-      method: picked,
+      method: settings.calcMethod,
     );
   }
 }

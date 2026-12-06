@@ -71,6 +71,7 @@ jobs:
       - name: analyze and test
         run: |
           flutter analyze
+          flutter test test/cities_test.dart
       - name: build bundle and apk
         run: |
           set -euo pipefail

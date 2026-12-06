@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../cities.dart';
 import '../prayer_times.dart';
 import '../shot_env.dart';
 
@@ -80,8 +81,18 @@ class AppSettingsController extends ChangeNotifier {
   double _fontScale = FontSizeOption.medium.scale;
   bool _transitionHaptic = true;
   bool _remindersEnabled = true;
-  AzkarCity _city = AzkarCity.suez;
-  CalcMethod _method = CalcMethod.egyptian;
+  AzkarCity _city = defaultCity;
+  CalcMethod? _methodOverride;
+
+  /// معرّفات المدن كما حفظتها الإصدارات السابقة (كانت أسماء قصيرة).
+  static const Map<String, String> _legacyCityIds = <String, String>{
+    'suez': 'eg_suez',
+    'cairo': 'eg_cairo',
+    'giza': 'eg_giza',
+    'alexandria': 'eg_alexandria',
+    'mansoura': 'eg_mansoura',
+    'asyut': 'eg_asyut',
+  };
 
   BackgroundChoice get background => _background;
   double get fontScale => _fontScale;
@@ -96,8 +107,11 @@ class AppSettingsController extends ChangeNotifier {
   /// المدينة المستخدمة في حساب المواقيت.
   AzkarCity get city => _city;
 
-  /// طريقة حساب المواقيت.
-  CalcMethod get calcMethod => _method;
+  /// طريقة حساب المواقيت: ما اختاره القارئ بنفسه، أو طريقة دولته.
+  CalcMethod get calcMethod => _methodOverride ?? _city.defaultMethod;
+
+  /// هل الطريقة تتبع الدولة تلقائيًا؟
+  bool get methodIsAuto => _methodOverride == null;
 
   Future<void> load() async {
     try {
@@ -113,16 +127,16 @@ class AppSettingsController extends ChangeNotifier {
       _fontScale = prefs.getDouble(_fontScaleKey) ?? FontSizeOption.medium.scale;
       _transitionHaptic = prefs.getBool(_transitionHapticKey) ?? true;
       _remindersEnabled = prefs.getBool(_remindersKey) ?? true;
-      final String? cityName = prefs.getString(_cityKey);
-      for (final AzkarCity option in AzkarCity.values) {
-        if (option.name == cityName) {
-          _city = option;
-        }
+      final String? savedCity = prefs.getString(_cityKey);
+      if (savedCity != null) {
+        _city = cityById(_legacyCityIds[savedCity] ?? savedCity);
       }
       final String? methodName = prefs.getString(_methodKey);
-      for (final CalcMethod option in CalcMethod.values) {
-        if (option.name == methodName) {
-          _method = option;
+      if (methodName != null && methodName != 'auto') {
+        for (final CalcMethod option in CalcMethod.values) {
+          if (option.name == methodName) {
+            _methodOverride = option;
+          }
         }
       }
       notifyListeners();
@@ -168,7 +182,7 @@ class AppSettingsController extends ChangeNotifier {
   }
 
   Future<void> setCity(AzkarCity value) async {
-    if (value == _city) {
+    if (value.id == _city.id) {
       return;
     }
     _city = value;
@@ -176,11 +190,12 @@ class AppSettingsController extends ChangeNotifier {
     await _persist();
   }
 
-  Future<void> setCalcMethod(CalcMethod value) async {
-    if (value == _method) {
+  /// null يعني: اتبع طريقة الدولة تلقائيًا.
+  Future<void> setCalcMethod(CalcMethod? value) async {
+    if (value == _methodOverride) {
       return;
     }
-    _method = value;
+    _methodOverride = value;
     notifyListeners();
     await _persist();
   }
@@ -203,8 +218,8 @@ class AppSettingsController extends ChangeNotifier {
       await prefs.setDouble(_fontScaleKey, _fontScale);
       await prefs.setBool(_transitionHapticKey, _transitionHaptic);
       await prefs.setBool(_remindersKey, _remindersEnabled);
-      await prefs.setString(_cityKey, _city.name);
-      await prefs.setString(_methodKey, _method.name);
+      await prefs.setString(_cityKey, _city.id);
+      await prefs.setString(_methodKey, _methodOverride?.name ?? 'auto');
     } catch (_) {
       // Nothing to do: the choice still applies for this session.
     }

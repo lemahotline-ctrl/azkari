@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'cities.dart';
 import 'prayer_times.dart';
 
 /// تنبيه أذكار الصباح بعد الفجر وأذكار المساء بعد العصر.
@@ -103,7 +104,8 @@ class Reminders {
     }
   }
 
-  /// يمسح الجدول القديم ويبني جدول الشهر القادم من جديد.
+  /// يمسح الجدول القديم ويبني جدول الشهر القادم من جديد، بتوقيت المدينة نفسها
+  /// لا بتوقيت الجهاز، حتى يصيب التنبيه لحظته الصحيحة في أي مدينة.
   static Future<void> reschedule({
     required bool enabled,
     required AzkarCity city,
@@ -116,7 +118,9 @@ class Reminders {
     }
     try {
       await ensureInitialized();
-      final DateTime now = from ?? DateTime.now();
+      final tz.Location location = tz.getLocation(city.timeZone);
+      final tz.TZDateTime now =
+          from == null ? tz.TZDateTime.now(location) : tz.TZDateTime.from(from, location);
       const AndroidNotificationDetails details = AndroidNotificationDetails(
         _channelId,
         _channelName,
@@ -128,31 +132,37 @@ class Reminders {
           NotificationDetails(android: details);
 
       for (int day = 0; day < _daysAhead; day++) {
-        final DateTime date = DateTime(now.year, now.month, now.day + day);
-        final DayPrayerTimes times = computeDayPrayerTimes(
-          date: date,
-          latitude: city.latitude,
-          longitude: city.longitude,
-          method: method,
-        );
-        await _scheduleOne(
-          id: _idFor(date, 0),
-          when: times.fajr,
-          now: now,
-          title: 'أذكار الصباح',
-          body: 'حان وقت أذكار الصباح بعد صلاة الفجر',
-          payload: 'morning',
-          details: notificationDetails,
-        );
-        await _scheduleOne(
-          id: _idFor(date, 1),
-          when: times.asr,
-          now: now,
-          title: 'أذكار المساء',
-          body: 'حان وقت أذكار المساء بعد صلاة العصر',
-          payload: 'evening',
-          details: notificationDetails,
-        );
+        final tz.TZDateTime date =
+            tz.TZDateTime(location, now.year, now.month, now.day + day);
+        try {
+          final DayPrayerTimes times = computeDayPrayerTimes(
+            location: location,
+            date: date,
+            latitude: city.latitude,
+            longitude: city.longitude,
+            method: method,
+          );
+          await _scheduleOne(
+            id: _idFor(date, 0),
+            when: times.fajr,
+            now: now,
+            title: 'أذكار الصباح',
+            body: 'حان وقت أذكار الصباح بعد صلاة الفجر',
+            payload: 'morning',
+            details: notificationDetails,
+          );
+          await _scheduleOne(
+            id: _idFor(date, 1),
+            when: times.asr,
+            now: now,
+            title: 'أذكار المساء',
+            body: 'حان وقت أذكار المساء بعد صلاة العصر',
+            payload: 'evening',
+            details: notificationDetails,
+          );
+        } catch (_) {
+          // يوم لا تُحسب مواقيته: نتجاوزه ونكمل بقية الشهر.
+        }
       }
     } catch (_) {
       // إن فشل الجدول لا نُسقط التطبيق.
@@ -164,8 +174,8 @@ class Reminders {
 
   static Future<void> _scheduleOne({
     required int id,
-    required DateTime when,
-    required DateTime now,
+    required tz.TZDateTime when,
+    required tz.TZDateTime now,
     required String title,
     required String body,
     required String payload,
@@ -174,7 +184,7 @@ class Reminders {
     if (!when.isAfter(now)) {
       return;
     }
-    final tz.TZDateTime scheduled = tz.TZDateTime.from(when.toUtc(), tz.UTC);
+    final tz.TZDateTime scheduled = when;
     try {
       await _plugin.zonedSchedule(
         id,
