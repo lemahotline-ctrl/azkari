@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../prayer_times.dart';
 import '../shot_env.dart';
 
 /// خلفيات التطبيق التي يختارها القارئ من الإعدادات.
@@ -71,10 +72,16 @@ class AppSettingsController extends ChangeNotifier {
   static const String _backgroundKey = 'settings.background';
   static const String _fontScaleKey = 'settings.fontScale';
   static const String _transitionHapticKey = 'settings.transitionHaptic';
+  static const String _remindersKey = 'settings.reminders';
+  static const String _cityKey = 'settings.city';
+  static const String _methodKey = 'settings.method';
 
   BackgroundChoice _background = BackgroundChoice.dark;
   double _fontScale = FontSizeOption.medium.scale;
   bool _transitionHaptic = true;
+  bool _remindersEnabled = true;
+  AzkarCity _city = AzkarCity.suez;
+  CalcMethod _method = CalcMethod.egyptian;
 
   BackgroundChoice get background => _background;
   double get fontScale => _fontScale;
@@ -82,6 +89,15 @@ class AppSettingsController extends ChangeNotifier {
 
   /// اهتزاز خفيف عند الانتقال من ذكر إلى ذكر.
   bool get transitionHaptic => _transitionHaptic;
+
+  /// تنبيه أذكار الصباح بعد الفجر وأذكار المساء بعد العصر.
+  bool get remindersEnabled => _remindersEnabled;
+
+  /// المدينة المستخدمة في حساب المواقيت.
+  AzkarCity get city => _city;
+
+  /// طريقة حساب المواقيت.
+  CalcMethod get calcMethod => _method;
 
   Future<void> load() async {
     try {
@@ -96,6 +112,19 @@ class AppSettingsController extends ChangeNotifier {
       }
       _fontScale = prefs.getDouble(_fontScaleKey) ?? FontSizeOption.medium.scale;
       _transitionHaptic = prefs.getBool(_transitionHapticKey) ?? true;
+      _remindersEnabled = prefs.getBool(_remindersKey) ?? true;
+      final String? cityName = prefs.getString(_cityKey);
+      for (final AzkarCity option in AzkarCity.values) {
+        if (option.name == cityName) {
+          _city = option;
+        }
+      }
+      final String? methodName = prefs.getString(_methodKey);
+      for (final CalcMethod option in CalcMethod.values) {
+        if (option.name == methodName) {
+          _method = option;
+        }
+      }
       notifyListeners();
     } catch (_) {
       // First launch or storage unavailable: keep the defaults.
@@ -129,6 +158,33 @@ class AppSettingsController extends ChangeNotifier {
     await _persist();
   }
 
+  Future<void> setRemindersEnabled(bool value) async {
+    if (value == _remindersEnabled) {
+      return;
+    }
+    _remindersEnabled = value;
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> setCity(AzkarCity value) async {
+    if (value == _city) {
+      return;
+    }
+    _city = value;
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> setCalcMethod(CalcMethod value) async {
+    if (value == _method) {
+      return;
+    }
+    _method = value;
+    notifyListeners();
+    await _persist();
+  }
+
   /// Screenshot pipeline only: apply a background and font size without saving.
   void previewOnly({BackgroundChoice? background, double? fontScale}) {
     if (background != null) {
@@ -146,6 +202,9 @@ class AppSettingsController extends ChangeNotifier {
       await prefs.setString(_backgroundKey, _background.name);
       await prefs.setDouble(_fontScaleKey, _fontScale);
       await prefs.setBool(_transitionHapticKey, _transitionHaptic);
+      await prefs.setBool(_remindersKey, _remindersEnabled);
+      await prefs.setString(_cityKey, _city.name);
+      await prefs.setString(_methodKey, _method.name);
     } catch (_) {
       // Nothing to do: the choice still applies for this session.
     }

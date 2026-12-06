@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../prayer_times.dart';
+import '../reminders.dart';
 import '../settings/app_settings.dart';
 import '../theme/azkar_theme.dart';
 import '../widgets/app_background.dart';
@@ -103,6 +105,46 @@ class SettingsScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+                    const SizedBox(height: 26),
+                    _SectionLabel(text: 'تنبيه الأذكار', colors: colors),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(18, 6, 12, 6),
+                      decoration: BoxDecoration(
+                        color: colors.card,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: colors.cardBorder),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              'تنبيه بأذكار الصباح بعد الفجر وأذكار المساء بعد العصر',
+                              style: TextStyle(fontSize: 15, color: colors.text, height: 1.6),
+                            ),
+                          ),
+                          Switch(
+                            value: settings.remindersEnabled,
+                            activeColor: colors.gold,
+                            onChanged: (bool value) => _toggleReminders(context, settings, value),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (settings.remindersEnabled) ...<Widget>[
+                      const SizedBox(height: 10),
+                      _PickerRow(
+                        label: 'المدينة',
+                        value: settings.city.label,
+                        onTap: () => _pickCity(context, settings),
+                      ),
+                      const SizedBox(height: 8),
+                      _PickerRow(
+                        label: 'طريقة الحساب',
+                        value: settings.calcMethod.label,
+                        onTap: () => _pickMethod(context, settings),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     Container(
                       width: double.infinity,
@@ -140,6 +182,137 @@ class SettingsScreen extends StatelessWidget {
                   ],
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _toggleReminders(
+    BuildContext context,
+    AppSettingsController settings,
+    bool value,
+  ) async {
+    if (value) {
+      final bool granted = await Reminders.requestPermission();
+      if (!granted) {
+        if (!context.mounted) {
+          return;
+        }
+        await showDialog<void>(
+          context: context,
+          builder: (BuildContext ctx) => AlertDialog(
+            title: const Text('التنبيهات موقوفة'),
+            content: const Text(
+                'التنبيهات موقوفة من إعدادات النظام. افتح إعدادات التطبيق وفعّل الإشعارات ثم عُد.'),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('لاحقًا'),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  Reminders.openSystemSettings();
+                },
+                child: const Text('فتح الإعدادات'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+    }
+    await settings.setRemindersEnabled(value);
+    await Reminders.reschedule(
+      enabled: value,
+      city: settings.city,
+      method: settings.calcMethod,
+    );
+  }
+
+  Future<void> _pickCity(BuildContext context, AppSettingsController settings) async {
+    final AzkarCity? picked = await showDialog<AzkarCity>(
+      context: context,
+      builder: (BuildContext ctx) => SimpleDialog(
+        title: const Text('المدينة'),
+        children: <Widget>[
+          for (final AzkarCity city in AzkarCity.values)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(ctx).pop(city),
+              child: Text(city.label),
+            ),
+        ],
+      ),
+    );
+    if (picked == null) {
+      return;
+    }
+    await settings.setCity(picked);
+    await Reminders.reschedule(
+      enabled: settings.remindersEnabled,
+      city: picked,
+      method: settings.calcMethod,
+    );
+  }
+
+  Future<void> _pickMethod(BuildContext context, AppSettingsController settings) async {
+    final CalcMethod? picked = await showDialog<CalcMethod>(
+      context: context,
+      builder: (BuildContext ctx) => SimpleDialog(
+        title: const Text('طريقة الحساب'),
+        children: <Widget>[
+          for (final CalcMethod method in CalcMethod.values)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(ctx).pop(method),
+              child: Text(method.label),
+            ),
+        ],
+      ),
+    );
+    if (picked == null) {
+      return;
+    }
+    await settings.setCalcMethod(picked);
+    await Reminders.reschedule(
+      enabled: settings.remindersEnabled,
+      city: settings.city,
+      method: picked,
+    );
+  }
+}
+
+class _PickerRow extends StatelessWidget {
+  const _PickerRow({required this.label, required this.value, required this.onTap});
+
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AzkarColors colors = AzkarColors.of(context);
+    return Material(
+      color: colors.card,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: colors.cardBorder),
+          ),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(label, style: TextStyle(fontSize: 15, color: colors.text)),
+              ),
+              Text(value, style: TextStyle(fontSize: 14, color: colors.muted)),
+              const SizedBox(width: 6),
+              Icon(Icons.expand_more_rounded, size: 20, color: colors.muted),
             ],
           ),
         ),

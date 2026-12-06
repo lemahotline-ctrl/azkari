@@ -8,7 +8,7 @@ class Haptics {
   static const MethodChannel _channel = MethodChannel('app.azkari/haptics');
 
   /// نبضة قصيرة بالميلي ثانية. تفشل بصمت إن لم يوجد هزّاز.
-  static Future<void> pulse([int milliseconds = 35]) async {
+  static Future<void> pulse([int milliseconds = 55]) async {
     if (defaultTargetPlatform != TargetPlatform.android) {
       return;
     }
