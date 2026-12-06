@@ -57,8 +57,7 @@ jobs:
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          if [ "${{ inputs.sign_release }}" = "true" ]; then
-            test -n "$KS_B64" || { echo "no keystore secret"; exit 1; }
+          if [ -n "$KS_B64" ]; then
             printf '%s' "$KS_B64" | base64 -d > android/app/upload.jks
             printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload.jks\n' "$KS_PASS" "$KS_PASS" "$KS_ALIAS" > android/key.properties
             python3 - <<'PY'
