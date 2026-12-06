@@ -52,7 +52,7 @@ jobs:
         timeout-minutes: 25
         run: |
           set -euo pipefail
-          xcodebuild -project ios/Runner.xcodeproj -scheme Runner \
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$GITHUB_WORKSPACE/build/Runner.xcarchive" \
