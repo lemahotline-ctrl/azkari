@@ -23,7 +23,7 @@ enum AzkarCountry {
   mauritania('موريتانيا', CalcMethod.muslimWorldLeague),
   somalia('الصومال', CalcMethod.muslimWorldLeague),
   djibouti('جيبوتي', CalcMethod.muslimWorldLeague),
-  comoros('جزر القمر', CalcMethod.muslimWorldLeague),
+  comoros('جزر القمر', CalcMethod.muslimWorldLeague);
 
   const AzkarCountry(this.label, this.method);
 
