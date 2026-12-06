@@ -10,7 +10,9 @@ enum BackgroundChoice {
   desert('صحراء'),
   sea('بحر'),
   forest('غابة'),
-  night('ليل');
+  night('ليل'),
+  sunrise('شروق'),
+  sunset('غروب');
 
   const BackgroundChoice(this.label);
 
@@ -30,6 +32,10 @@ enum BackgroundChoice {
         return 'assets/backgrounds/forest.jpg';
       case BackgroundChoice.night:
         return 'assets/backgrounds/night.jpg';
+      case BackgroundChoice.sunrise:
+        return 'assets/backgrounds/sunrise.jpg';
+      case BackgroundChoice.sunset:
+        return 'assets/backgrounds/sunset.jpg';
       case BackgroundChoice.dark:
       case BackgroundChoice.light:
         return null;

@@ -68,6 +68,8 @@ class AzkarColors extends ThemeExtension<AzkarColors> {
       case BackgroundChoice.sea:
       case BackgroundChoice.forest:
       case BackgroundChoice.night:
+      case BackgroundChoice.sunrise:
+      case BackgroundChoice.sunset:
         return AzkarColors(
           background: background,
           backgroundColors: const <Color>[Color(0xFF07110F), Color(0xFF07110F), Color(0xFF07110F)],

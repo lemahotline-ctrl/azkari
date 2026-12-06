@@ -23,3 +23,14 @@ License and creator data read from the Openverse API, which indexes StockSnap:
 
 Each was cropped to 1179x2556, slightly blurred and re-encoded as JPEG for use
 behind the adhkar text.
+
+## Android-only sunrise and sunset backgrounds
+
+Both CC0 1.0 public domain, from StockSnap via the Openverse API (license read from Openverse):
+
+| file | title | creator | license | source |
+| --- | --- | --- | --- | --- |
+| sunrise.jpg | Pastel Clouds | Free Nature Stock | CC0 1.0 | https://stocksnap.io/photo/pastel-clouds-U4AEQ6UGDE |
+| sunset.jpg | Sunrise Mountains | Free Nature Stock | CC0 1.0 | https://stocksnap.io/photo/sunrise-mountains-HLQSR4VMVA |
+
+Same treatment as the other four: cropped to 1179x2556, slightly blurred, JPEG.

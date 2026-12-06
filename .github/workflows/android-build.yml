@@ -1,0 +1,89 @@
+name: Android build
+on:
+  workflow_dispatch:
+    inputs:
+      sign_release:
+        description: Sign the bundle with the upload keystore from secrets (needs ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS)
+        type: boolean
+        default: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+      - name: create the android project around the existing Dart code
+        run: |
+          set -euo pipefail
+          flutter create --platforms=android --org app.azkari --project-name azkari --no-pub .
+          git checkout -- lib pubspec.yaml test || true
+          flutter pub get
+          grep -n "applicationId\|namespace" android/app/build.gradle* | head
+      - name: app name, icon, portrait lock
+        run: |
+          set -euo pipefail
+          M=android/app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
+          import re
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p,encoding='utf8').read()
+          s=re.sub(r'android:label="[^"]*"','android:label="أذكار ريلز"',s,count=1)
+          if 'screenOrientation' not in s:
+              s=s.replace('<activity','<activity android:screenOrientation="portrait"',1)
+          open(p,'w',encoding='utf8').write(s)
+          PY
+          pip install pillow >/dev/null
+          python3 - <<'PY'
+          from PIL import Image
+          src=Image.open('assets/icon/icon_1024.png').convert('RGBA')
+          for d,sz in (('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)):
+              src.resize((sz,sz),Image.LANCZOS).save(f'android/app/src/main/res/mipmap-{d}/ic_launcher.png')
+          PY
+          grep -n "label\|screenOrientation" $M | head
+      - name: signing config
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.sign_release }}" = "true" ]; then
+            test -n "$KS_B64" || { echo "no keystore secret"; exit 1; }
+            printf '%s' "$KS_B64" | base64 -d > android/app/upload.jks
+            printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload.jks\n' "$KS_PASS" "$KS_PASS" "$KS_ALIAS" > android/key.properties
+            python3 - <<'PY'
+            import re,glob
+            p=glob.glob('android/app/build.gradle*')[0]
+            s=open(p).read()
+            if p.endswith('.kts'):
+                s='import java.util.Properties\nimport java.io.FileInputStream\n'+s
+                s=s.replace('android {','val keystoreProps = Properties().apply { load(FileInputStream(rootProject.file("key.properties"))) }\nandroid {',1)
+                s=s.replace('buildTypes {','signingConfigs {\n        create("release") {\n            keyAlias = keystoreProps["keyAlias"] as String\n            keyPassword = keystoreProps["keyPassword"] as String\n            storeFile = file(keystoreProps["storeFile"] as String)\n            storePassword = keystoreProps["storePassword"] as String\n        }\n    }\n    buildTypes {',1)
+                s=s.replace('signingConfigs.getByName("debug")','signingConfigs.getByName("release")')
+            open(p,'w').write(s)
+            PY
+          fi
+      - name: analyze and test
+        run: |
+          flutter analyze
+      - name: build bundle and apk
+        run: |
+          set -euo pipefail
+          flutter build appbundle --release
+          flutter build apk --release
+          ls -la build/app/outputs/bundle/release build/app/outputs/flutter-apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: azkari-android-${{ github.run_number }}
+          path: |
+            build/app/outputs/bundle/release/app-release.aab
+            build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 7
