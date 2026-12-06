@@ -30,6 +30,8 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
   late final PageController _controller;
   final Map<int, int> _counted = <int, int>{};
   final List<_Bubble> _bubbles = <_Bubble>[];
+  final List<_Bubble> _milestones = <_Bubble>[];
+  static const List<String> _milestoneEmoji = <String>['❤️', '💪', '✨', '🌿', '🤲', '⭐', '💚', '🌙', '🌟'];
   int _page = 0;
   int _bubbleId = 0;
 
@@ -53,6 +55,9 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
     for (final _Bubble b in _bubbles) {
       b.controller.dispose();
     }
+    for (final _Bubble b in _milestones) {
+      b.controller.dispose();
+    }
     super.dispose();
   }
 
@@ -72,6 +77,9 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
     _counted[index] = next;
 
     _spawnBubble(details.localPosition);
+    if (item.count >= 100 && next % 10 == 0 && next < 100) {
+      _spawnMilestone(_milestoneEmoji[next ~/ 10 - 1]);
+    }
     if (next >= item.count) {
       HapticFeedback.mediumImpact();
       Future<void>.delayed(const Duration(milliseconds: 650), () {
@@ -106,6 +114,35 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
       }
       setState(() {
         _bubbles.removeWhere((_Bubble b) => b.id == id);
+      });
+      controller.dispose();
+    });
+  }
+
+  void _spawnMilestone(String emoji) {
+    final int id = _bubbleId++;
+    final AnimationController controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1300),
+    );
+    final _Bubble milestone = _Bubble(
+      id: id,
+      position: Offset.zero,
+      controller: controller,
+      emoji: emoji,
+    );
+    // One emoji at a time: a new milestone replaces any that is still showing.
+    _milestones
+      ..clear()
+      ..add(milestone);
+    HapticFeedback.lightImpact();
+    controller.forward().whenComplete(() {
+      if (!mounted) {
+        controller.dispose();
+        return;
+      }
+      setState(() {
+        _milestones.removeWhere((_Bubble b) => b.id == id);
       });
       controller.dispose();
     });
@@ -342,6 +379,26 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                 ),
               ),
             ),
+          for (final _Bubble milestone in _milestones)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: milestone.controller,
+                  builder: (BuildContext context, Widget? child) {
+                    final double t = milestone.controller.value;
+                    final double scale = 0.6 + 0.7 * Curves.easeOutBack.transform(math.min(t * 2.5, 1.0));
+                    final double opacity = t < 0.65 ? 1.0 : (1 - (t - 0.65) / 0.35).clamp(0.0, 1.0);
+                    return Opacity(
+                      opacity: opacity,
+                      child: Transform.scale(scale: scale, child: child),
+                    );
+                  },
+                  child: Center(
+                    child: Text(milestone.emoji ?? '', style: const TextStyle(fontSize: 96)),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -484,8 +541,9 @@ class _FinishPage extends StatelessWidget {
 }
 
 class _Bubble {
-  _Bubble({required this.id, required this.position, required this.controller});
+  _Bubble({required this.id, required this.position, required this.controller, this.emoji});
 
+  final String? emoji;
   final int id;
   final Offset position;
   final AnimationController controller;
