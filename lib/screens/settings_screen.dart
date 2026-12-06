@@ -77,6 +77,32 @@ class SettingsScreen extends StatelessWidget {
                         ],
                       ],
                     ),
+                    const SizedBox(height: 26),
+                    _SectionLabel(text: 'الاهتزاز', colors: colors),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(18, 6, 12, 6),
+                      decoration: BoxDecoration(
+                        color: colors.card,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: colors.cardBorder),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              'اهتزاز خفيف عند الانتقال من ذكر إلى ذكر',
+                              style: TextStyle(fontSize: 15, color: colors.text, height: 1.6),
+                            ),
+                          ),
+                          Switch(
+                            value: settings.transitionHaptic,
+                            activeColor: colors.gold,
+                            onChanged: (bool value) => settings.setTransitionHaptic(value),
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 16),
                     Container(
                       width: double.infinity,

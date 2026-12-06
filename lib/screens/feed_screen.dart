@@ -230,7 +230,12 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                   scrollDirection: Axis.vertical,
                   physics: const BouncingScrollPhysics(),
                   itemCount: _items.length + 1,
-                  onPageChanged: (int index) => setState(() => _page = index),
+                  onPageChanged: (int index) {
+                    if (index < _items.length && SettingsScope.of(context).transitionHaptic) {
+                      HapticFeedback.lightImpact();
+                    }
+                    setState(() => _page = index);
+                  },
                   itemBuilder: (BuildContext context, int index) {
                     if (index >= _items.length) {
                       return _FinishPage(

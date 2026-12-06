@@ -70,13 +70,18 @@ enum FontSizeOption {
 class AppSettingsController extends ChangeNotifier {
   static const String _backgroundKey = 'settings.background';
   static const String _fontScaleKey = 'settings.fontScale';
+  static const String _transitionHapticKey = 'settings.transitionHaptic';
 
   BackgroundChoice _background = BackgroundChoice.dark;
   double _fontScale = FontSizeOption.medium.scale;
+  bool _transitionHaptic = true;
 
   BackgroundChoice get background => _background;
   double get fontScale => _fontScale;
   FontSizeOption get fontSize => FontSizeOption.forScale(_fontScale);
+
+  /// اهتزاز خفيف عند الانتقال من ذكر إلى ذكر.
+  bool get transitionHaptic => _transitionHaptic;
 
   Future<void> load() async {
     try {
@@ -90,6 +95,7 @@ class AppSettingsController extends ChangeNotifier {
         }
       }
       _fontScale = prefs.getDouble(_fontScaleKey) ?? FontSizeOption.medium.scale;
+      _transitionHaptic = prefs.getBool(_transitionHapticKey) ?? true;
       notifyListeners();
     } catch (_) {
       // First launch or storage unavailable: keep the defaults.
@@ -114,6 +120,15 @@ class AppSettingsController extends ChangeNotifier {
     await _persist();
   }
 
+  Future<void> setTransitionHaptic(bool value) async {
+    if (value == _transitionHaptic) {
+      return;
+    }
+    _transitionHaptic = value;
+    notifyListeners();
+    await _persist();
+  }
+
   /// Screenshot pipeline only: apply a background and font size without saving.
   void previewOnly({BackgroundChoice? background, double? fontScale}) {
     if (background != null) {
@@ -130,6 +145,7 @@ class AppSettingsController extends ChangeNotifier {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       await prefs.setString(_backgroundKey, _background.name);
       await prefs.setDouble(_fontScaleKey, _fontScale);
+      await prefs.setBool(_transitionHapticKey, _transitionHaptic);
     } catch (_) {
       // Nothing to do: the choice still applies for this session.
     }
