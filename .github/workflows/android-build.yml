@@ -1,5 +1,7 @@
 name: Android build
 on:
+  push:
+    branches: [android-1.0.1]
   workflow_dispatch:
     inputs:
       sign_release:
