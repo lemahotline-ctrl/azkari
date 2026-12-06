@@ -50,6 +50,12 @@ jobs:
               src.resize((sz,sz),Image.LANCZOS).save(f'android/app/src/main/res/mipmap-{d}/ic_launcher.png')
           PY
           grep -n "label\|screenOrientation" $M | head
+      - name: vibration permission and channel
+        run: |
+          set -euo pipefail
+          python3 ci/patch_android.py
+          grep -n "VIBRATE" android/app/src/main/AndroidManifest.xml
+          grep -rn "app.azkari/haptics" android/app/src/main/kotlin | head
       - name: signing config
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}

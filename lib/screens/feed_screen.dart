@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/hisn.dart';
+import '../haptics.dart';
 import '../settings/app_settings.dart';
 import '../theme/azkar_theme.dart';
 import '../widgets/app_background.dart';
@@ -233,7 +234,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                   itemCount: _items.length + 1,
                   onPageChanged: (int index) {
                     if (index < _items.length && SettingsScope.of(context).transitionHaptic) {
-                      HapticFeedback.lightImpact();
+                      Haptics.pulse();
                     }
                     setState(() => _page = index);
                   },
