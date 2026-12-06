@@ -1,0 +1,164 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../shot_env.dart';
+
+/// خلفيات التطبيق التي يختارها القارئ من الإعدادات.
+enum BackgroundChoice {
+  dark('داكن'),
+  light('فاتح'),
+  desert('صحراء'),
+  sea('بحر'),
+  forest('غابة'),
+  night('ليل');
+
+  const BackgroundChoice(this.label);
+
+  final String label;
+
+  bool get isLight => this == BackgroundChoice.light;
+
+  bool get isPhoto => asset != null;
+
+  String? get asset {
+    switch (this) {
+      case BackgroundChoice.desert:
+        return 'assets/backgrounds/desert.jpg';
+      case BackgroundChoice.sea:
+        return 'assets/backgrounds/sea.jpg';
+      case BackgroundChoice.forest:
+        return 'assets/backgrounds/forest.jpg';
+      case BackgroundChoice.night:
+        return 'assets/backgrounds/night.jpg';
+      case BackgroundChoice.dark:
+      case BackgroundChoice.light:
+        return null;
+    }
+  }
+}
+
+/// أحجام خط الذكر.
+enum FontSizeOption {
+  small('صغير', 0.9),
+  medium('متوسط', 1.0),
+  large('كبير', 1.15),
+  xlarge('كبير جدًا', 1.3);
+
+  const FontSizeOption(this.label, this.scale);
+
+  final String label;
+  final double scale;
+
+  static FontSizeOption forScale(double scale) {
+    FontSizeOption best = FontSizeOption.medium;
+    for (final FontSizeOption option in FontSizeOption.values) {
+      if ((option.scale - scale).abs() < (best.scale - scale).abs()) {
+        best = option;
+      }
+    }
+    return best;
+  }
+}
+
+/// إعدادات القراءة: الخلفية وحجم الخط. تُحفظ على الجهاز.
+class AppSettingsController extends ChangeNotifier {
+  static const String _backgroundKey = 'settings.background';
+  static const String _fontScaleKey = 'settings.fontScale';
+
+  BackgroundChoice _background = BackgroundChoice.dark;
+  double _fontScale = FontSizeOption.medium.scale;
+
+  BackgroundChoice get background => _background;
+  double get fontScale => _fontScale;
+  FontSizeOption get fontSize => FontSizeOption.forScale(_fontScale);
+
+  Future<void> load() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String? saved = prefs.getString(_backgroundKey);
+      if (saved != null) {
+        for (final BackgroundChoice option in BackgroundChoice.values) {
+          if (option.name == saved) {
+            _background = option;
+          }
+        }
+      }
+      _fontScale = prefs.getDouble(_fontScaleKey) ?? FontSizeOption.medium.scale;
+      notifyListeners();
+    } catch (_) {
+      // First launch or storage unavailable: keep the defaults.
+    }
+  }
+
+  Future<void> setBackground(BackgroundChoice background) async {
+    if (background == _background) {
+      return;
+    }
+    _background = background;
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> setFontScale(double scale) async {
+    if (scale == _fontScale) {
+      return;
+    }
+    _fontScale = scale;
+    notifyListeners();
+    await _persist();
+  }
+
+  /// Screenshot pipeline only: apply a background and font size without saving.
+  void previewOnly({BackgroundChoice? background, double? fontScale}) {
+    if (background != null) {
+      _background = background;
+    }
+    if (fontScale != null) {
+      _fontScale = fontScale;
+    }
+    notifyListeners();
+  }
+
+  Future<void> _persist() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_backgroundKey, _background.name);
+      await prefs.setDouble(_fontScaleKey, _fontScale);
+    } catch (_) {
+      // Nothing to do: the choice still applies for this session.
+    }
+  }
+}
+
+/// Screenshot pipeline only: `?bg=forest&scale=1.3` on the web build, absent in
+/// normal runs and on the phone.
+void applyShotSettings(AppSettingsController settings) {
+  final Map<String, String> params = shotParams();
+  if (params.isEmpty) {
+    return;
+  }
+  BackgroundChoice? background;
+  for (final BackgroundChoice option in BackgroundChoice.values) {
+    if (option.name == params['bg']) {
+      background = option;
+    }
+  }
+  final double? scale = double.tryParse(params['scale'] ?? '');
+  if (background != null || scale != null) {
+    settings.previewOnly(background: background, fontScale: scale);
+  }
+}
+
+class SettingsScope extends InheritedNotifier<AppSettingsController> {
+  const SettingsScope({
+    super.key,
+    required AppSettingsController controller,
+    required super.child,
+  }) : super(notifier: controller);
+
+  static AppSettingsController of(BuildContext context) {
+    final SettingsScope? scope = context.dependOnInheritedWidgetOfExactType<SettingsScope>();
+    assert(scope != null, 'SettingsScope is missing above this widget');
+    return scope!.notifier!;
+  }
+}

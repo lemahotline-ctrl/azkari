@@ -6,3 +6,20 @@ al-Qahtani, a book the author released for free distribution. Structured data vi
 [asellam/HisnElMuslim](https://github.com/asellam/HisnElMuslim).
 
 Amiri font: SIL Open Font License 1.1 (https://github.com/aliftype/amiri).
+Noto Naskh Arabic: SIL Open Font License 1.1 (https://fonts.google.com/noto/specimen/Noto+Naskh+Arabic).
+
+## Background photos (assets/backgrounds/)
+
+All four are CC0 1.0 public domain (https://creativecommons.org/publicdomain/zero/1.0/):
+commercial use allowed, no attribution required, credited here as a courtesy.
+License and creator data read from the Openverse API, which indexes StockSnap:
+
+| file | title | creator | license |
+| --- | --- | --- | --- |
+| desert.jpg | Aerial Desert | Burst | CC0 1.0 |
+| sea.jpg | Sunset Sky | Jonathan Houldsworth | CC0 1.0 |
+| forest.jpg | Trees Wallpaper | Elliott Chau | CC0 1.0 |
+| night.jpg | Stars Sky | Wil Stewart | CC0 1.0 |
+
+Each was cropped to 1179x2556, slightly blurred and re-encoded as JPEG for use
+behind the adhkar text.

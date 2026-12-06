@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/hisn.dart';
-import '../theme/palette.dart';
-import '../widgets/gradient_background.dart';
+import '../theme/azkar_theme.dart';
+import '../widgets/app_background.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({
@@ -112,6 +112,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
   }
 
   void _showSource(Dhikr item) {
+    final AzkarColors colors = AzkarColors.of(context);
     AnimationController? instant;
     if (widget.openSourceOnStart) {
       instant = AnimationController(
@@ -120,7 +121,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
     showModalBottomSheet<void>(
       transitionAnimationController: instant,
       context: context,
-      backgroundColor: Palette.card,
+      backgroundColor: colors.card,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
@@ -134,19 +135,19 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Text(
+                  Text(
                     'المصدر',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.gold),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: colors.gold),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     item.reference.isEmpty ? 'حصن المسلم' : item.reference,
-                    style: const TextStyle(fontSize: 15, color: Palette.text, height: 1.9),
+                    style: TextStyle(fontSize: 15, color: colors.text, height: 1.9),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
+                  Text(
                     'من كتاب حصن المسلم للقحطاني',
-                    style: TextStyle(fontSize: 13, color: Palette.muted, height: 1.7),
+                    style: TextStyle(fontSize: 13, color: colors.muted, height: 1.7),
                   ),
                 ],
               ),
@@ -159,9 +160,10 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    final AzkarColors colors = AzkarColors.of(context);
     final double progress = _items.isEmpty ? 0 : _doneCount / _items.length;
     return Scaffold(
-      body: GradientBackground(
+      body: AppBackground(
         child: SafeArea(
           child: Column(
             children: <Widget>[
@@ -171,7 +173,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                   children: <Widget>[
                     IconButton(
                       onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.arrow_forward_rounded, color: Palette.text),
+                      icon: Icon(Icons.arrow_forward_rounded, color: colors.text),
                       tooltip: 'رجوع',
                     ),
                     Expanded(
@@ -180,10 +182,10 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                         children: <Widget>[
                           Text(
                             widget.title,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: Palette.text,
+                              color: colors.text,
                               height: 1.4,
                             ),
                           ),
@@ -191,7 +193,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                             _isDonePage
                                 ? 'انتهت'
                                 : '${math.min(_page + 1, _items.length)} من ${_items.length}',
-                            style: const TextStyle(fontSize: 13, color: Palette.muted),
+                            style: TextStyle(fontSize: 13, color: colors.muted),
                           ),
                         ],
                       ),
@@ -204,7 +206,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                         });
                         _controller.jumpToPage(0);
                       },
-                      icon: const Icon(Icons.refresh_rounded, color: Palette.muted),
+                      icon: Icon(Icons.refresh_rounded, color: colors.muted),
                       tooltip: 'من جديد',
                     ),
                   ],
@@ -218,7 +220,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                     value: progress,
                     minHeight: 4,
                     backgroundColor: Colors.white.withValues(alpha: 0.08),
-                    valueColor: const AlwaysStoppedAnimation<Color>(Palette.gold),
+                    valueColor: AlwaysStoppedAnimation<Color>(colors.gold),
                   ),
                 ),
               ),
@@ -255,6 +257,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildItemPage(int index) {
+    final AzkarColors colors = AzkarColors.of(context);
     final Dhikr item = _items[index];
     final int done = math.min(_counted[index] ?? 0, item.count);
     final bool complete = done >= item.count;
@@ -277,7 +280,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: _fontSizeFor(item.text.length),
-                              color: Palette.text,
+                              color: colors.text,
                               height: 1.95,
                               fontWeight: FontWeight.w400,
                             ),
@@ -286,7 +289,7 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                           Icon(
                             complete ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
                             size: 18,
-                            color: complete ? Palette.gold : Colors.white.withValues(alpha: 0.18),
+                            color: complete ? colors.gold : Colors.white.withValues(alpha: 0.18),
                           ),
                         ],
                       ),
@@ -297,9 +300,9 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                 const SizedBox(height: 6),
                 TextButton(
                   onPressed: () => _showSource(item),
-                  child: const Text(
+                  child: Text(
                     'المصدر',
-                    style: TextStyle(fontSize: 13, color: Palette.muted),
+                    style: TextStyle(fontSize: 13, color: colors.muted),
                   ),
                 ),
               ],
@@ -324,10 +327,10 @@ class _FeedScreenState extends State<FeedScreen> with TickerProviderStateMixin {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     decoration: BoxDecoration(
-                      color: Palette.gold.withValues(alpha: 0.92),
+                      color: colors.gold.withValues(alpha: 0.92),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Text(
+                    child: Text(
                       'تقبل الله',
                       style: TextStyle(
                         fontSize: 14,
@@ -366,6 +369,7 @@ class _CounterRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AzkarColors colors = AzkarColors.of(context);
     final bool complete = done >= total;
     return SizedBox(
       width: 78,
@@ -381,7 +385,7 @@ class _CounterRing extends StatelessWidget {
               strokeWidth: 2.4,
               backgroundColor: Colors.white.withValues(alpha: 0.08),
               valueColor: AlwaysStoppedAnimation<Color>(
-                complete ? Palette.gold : Palette.gold.withValues(alpha: 0.75),
+                complete ? colors.gold : colors.gold.withValues(alpha: 0.75),
               ),
             ),
           ),
@@ -390,17 +394,17 @@ class _CounterRing extends StatelessWidget {
             children: <Widget>[
               Text(
                 complete ? 'تم' : '${total - done}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
-                  color: Palette.gold,
+                  color: colors.gold,
                   height: 1.1,
                 ),
               ),
               if (!complete && total > 1)
-                const Text(
+                Text(
                   'باقي',
-                  style: TextStyle(fontSize: 10, color: Palette.muted, height: 1.2),
+                  style: TextStyle(fontSize: 10, color: colors.muted, height: 1.2),
                 ),
             ],
           ),
@@ -419,28 +423,29 @@ class _FinishPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AzkarColors colors = AzkarColors.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 20, 28, 28),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
-          const Icon(Icons.auto_awesome_rounded, size: 44, color: Palette.gold),
+          Icon(Icons.auto_awesome_rounded, size: 44, color: colors.gold),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'تمّت الأذكار',
-            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: Palette.gold, height: 1.4),
+            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: colors.gold, height: 1.4),
           ),
           const SizedBox(height: 10),
           Text(
             'أتممت $total ذكرًا. تقبّل الله منك.',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 17, color: Palette.text, height: 1.9),
+            style: TextStyle(fontSize: 17, color: colors.text, height: 1.9),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             '﴿فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ﴾',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 16, color: Palette.goldSoft, height: 1.9),
+            style: TextStyle(fontSize: 16, color: colors.goldSoft, height: 1.9),
           ),
           const SizedBox(height: 34),
           Row(
@@ -449,12 +454,12 @@ class _FinishPage extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: onRestart,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Palette.gold,
-                    side: BorderSide(color: Palette.gold.withValues(alpha: 0.5)),
+                    foregroundColor: colors.gold,
+                    side: BorderSide(color: colors.gold.withValues(alpha: 0.5)),
                     padding: const EdgeInsets.symmetric(vertical: 15),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
-                  child: const Text('من جديد', style: TextStyle(fontSize: 16)),
+                  child: Text('من جديد', style: TextStyle(fontSize: 16)),
                 ),
               ),
               const SizedBox(width: 12),
@@ -462,12 +467,12 @@ class _FinishPage extends StatelessWidget {
                 child: FilledButton(
                   onPressed: onClose,
                   style: FilledButton.styleFrom(
-                    backgroundColor: Palette.gold,
+                    backgroundColor: colors.gold,
                     foregroundColor: const Color(0xFF14201C),
                     padding: const EdgeInsets.symmetric(vertical: 15),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
-                  child: const Text('رجوع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  child: Text('رجوع', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
               ),
             ],

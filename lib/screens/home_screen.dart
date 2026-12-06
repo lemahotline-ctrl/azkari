@@ -1,24 +1,38 @@
 import 'package:flutter/material.dart';
 
 import '../data/hisn.dart';
-import '../theme/palette.dart';
-import '../widgets/gradient_background.dart';
+import '../theme/azkar_theme.dart';
+import '../widgets/app_background.dart';
 import 'feed_screen.dart';
+import 'settings_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final AzkarColors colors = AzkarColors.of(context);
     return Scaffold(
-      body: GradientBackground(
+      body: AppBackground(
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 18, 24, 18),
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                const SizedBox(height: 18),
+                Row(
+                  children: <Widget>[
+                    const Spacer(),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+                      ),
+                      icon: Icon(Icons.settings_outlined, color: colors.muted),
+                      tooltip: 'الإعدادات',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
                 Center(
                   child: Container(
                     width: 92,
@@ -38,21 +52,21 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text(
+                Text(
                   'أذكار ريلز',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 34,
                     fontWeight: FontWeight.w700,
-                    color: Palette.gold,
+                    color: colors.gold,
                     height: 1.3,
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'من حصن المسلم · بالعدد والمصدر',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, color: Palette.muted, height: 1.6),
+                  style: TextStyle(fontSize: 16, color: colors.muted, height: 1.6),
                 ),
                 const Spacer(),
                 _SessionCard(
@@ -69,16 +83,16 @@ class HomeScreen extends StatelessWidget {
                   onTap: () => _open(context, eveningAdhkar, 'أذكار المساء'),
                 ),
                 const Spacer(),
-                const Text(
+                Text(
                   '﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, color: Palette.goldSoft, height: 1.9),
+                  style: TextStyle(fontSize: 16, color: colors.goldSoft, height: 1.9),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'اسحب لأعلى للذكر التالي · اضغط في أي مكان للعدّ',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: Palette.muted, height: 1.7),
+                  style: TextStyle(fontSize: 12, color: colors.muted, height: 1.7),
                 ),
               ],
             ),
@@ -112,6 +126,7 @@ class _SessionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AzkarColors colors = AzkarColors.of(context);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -122,11 +137,11 @@ class _SessionCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(22),
             gradient: LinearGradient(
               colors: <Color>[
-                Palette.card.withValues(alpha: 0.95),
-                Palette.card.withValues(alpha: 0.6),
+                colors.card,
+                colors.card.withValues(alpha: 0.75),
               ],
             ),
-            border: Border.all(color: Palette.gold.withValues(alpha: 0.22)),
+            border: Border.all(color: colors.cardBorder),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
@@ -137,10 +152,10 @@ class _SessionCard extends StatelessWidget {
                   height: 52,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Palette.gold.withValues(alpha: 0.12),
-                    border: Border.all(color: Palette.gold.withValues(alpha: 0.35)),
+                    color: colors.gold.withValues(alpha: 0.12),
+                    border: Border.all(color: colors.gold.withValues(alpha: 0.35)),
                   ),
-                  child: Icon(icon, color: Palette.gold, size: 26),
+                  child: Icon(icon, color: colors.gold, size: 26),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -149,23 +164,23 @@ class _SessionCard extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
-                          color: Palette.text,
+                          color: colors.text,
                           height: 1.4,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: const TextStyle(fontSize: 14, color: Palette.muted),
+                        style: TextStyle(fontSize: 14, color: colors.muted),
                       ),
                     ],
                   ),
                 ),
                 Icon(Icons.arrow_back_ios_new_rounded,
-                    size: 16, color: Palette.gold.withValues(alpha: 0.7)),
+                    size: 16, color: colors.gold.withValues(alpha: 0.7)),
               ],
             ),
           ),
